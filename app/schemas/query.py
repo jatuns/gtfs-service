@@ -240,6 +240,15 @@ class StopsNearbyResponse(TenantEnvelope):
 
 
 # ─────────────────────────────────────────
+# /routes
+# ─────────────────────────────────────────
+
+class RoutesListResponse(TenantEnvelope):
+    route_count: int
+    routes: list[RouteBrief]
+
+
+# ─────────────────────────────────────────
 # /routes/search
 # ─────────────────────────────────────────
 

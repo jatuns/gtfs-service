@@ -36,6 +36,7 @@ from app.schemas.query import (
     RouteSearchResponse,
     RouteStopsResponse,
     RouteTripsResponse,
+    RoutesListResponse,
     StopArrivalsResponse,
     StopNextResponse,
     StopSearchResponse,
@@ -150,6 +151,57 @@ def _active_service_ids(
 def _now_local() -> datetime:
     """Yerel saat (Europe/Istanbul). Test edilebilirlik için ayrı fonksiyon."""
     return datetime.now(_LOCAL_TZ)
+
+
+# ─────────────────────────────────────────
+# GET /routes
+# Tüm hatları listele
+# ─────────────────────────────────────────
+@router.get(
+    "/routes",
+    response_model=RoutesListResponse,
+    summary="Tüm hatları listele",
+)
+def list_routes(
+    limit: int = Query(50, ge=1, le=500),
+    tenant_id: str = Query("burulas"),
+    db: Session = Depends(get_db),
+):
+    """
+    Aktif snapshot'taki tüm hatları döndürür.
+    route_short_name'e göre alfabetik sıralıdır.
+    """
+    snap = _get_active_snapshot(db, tenant_id)
+
+    rows = (
+        db.query(
+            Route.route_id,
+            Route.route_short_name,
+            Route.route_long_name,
+            Route.agency_id,
+            Route.route_type,
+        )
+        .filter(Route.snapshot_id == snap.id)
+        .order_by(Route.route_short_name.asc())
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "tenant_id": tenant_id,
+        "snapshot_id": snap.id,
+        "route_count": len(rows),
+        "routes": [
+            {
+                "route_id": r.route_id,
+                "route_short_name": r.route_short_name,
+                "route_long_name": r.route_long_name,
+                "agency_id": r.agency_id,
+                "route_type": r.route_type,
+            }
+            for r in rows
+        ],
+    }
 
 
 # ─────────────────────────────────────────
